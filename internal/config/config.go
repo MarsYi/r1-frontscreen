@@ -81,6 +81,10 @@ type WebConfig struct {
 	// 所有 /api/* 接口要求请求携带 X-Token 头。
 	// 令牌只在启动日志打印一次并显示在屏幕「系统」页 —— 物理接触设备即授权。
 	Token string `yaml:"token"`
+	// AuthDisabled 关闭 /api/* 的令牌鉴权（auth_disabled: true）。
+	// 仅供纯内网、信任局域网内所有设备的环境自用；开启后任何能访问
+	// 该端口的人都可直接控制屏幕/风扇/亮度，切勿将端口暴露到公网。
+	AuthDisabled bool `yaml:"auth_disabled"`
 }
 
 // DisplayConfig 屏幕内容本身的设置（与亮度/风扇那类硬件控制分开）。

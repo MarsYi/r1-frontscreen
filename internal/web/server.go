@@ -193,6 +193,10 @@ func (s *Server) Run(addr string) error {
 //   - 连续失败 8 次锁该 IP 5 分钟，防止局域网里有人挂着字典慢慢试。
 func (s *Server) authorized(c *gin.Context) bool {
 	want := s.config.Get().Web.Token
+	if s.config.Get().Web.AuthDisabled {
+		// 配置显式关闭鉴权：放行（前端 401 弹窗自然不会触发）。
+		return true
+	}
 	if want == "" {
 		// 没有令牌就 fail-closed：宁可面板不可用，也不留一个开放的控制端口
 		return false

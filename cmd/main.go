@@ -224,7 +224,7 @@ func main() {
 		})
 
 	// ---------------- Web 令牌 ----------------
-	if cfg.Web.Token == "" {
+	if cfg.Web.Token == "" && !cfg.Web.AuthDisabled {
 		if tok, gerr := genWebToken(); gerr == nil {
 			cfg.Web.Token = tok
 			if err := store.Update(func(c *config.Config) { c.Web.Token = tok }); err != nil {
@@ -237,6 +237,8 @@ func main() {
 	}
 	if !cfg.Web.Enabled {
 		logx.Printf("Web 面板已在配置中禁用")
+	} else if cfg.Web.AuthDisabled {
+		logx.Printf("【安全】面板鉴权已通过配置关闭（auth_disabled: true）——仅限可信内网使用")
 	} else if cfg.Web.Token == "" {
 		logx.Printf("警告: 无令牌，Web 面板不会启动（fail-closed）")
 	}
@@ -364,7 +366,7 @@ func main() {
 	}
 
 	// ---------------- Web 面板 ----------------
-	if cfg.Web.Enabled && cfg.Web.Token != "" {
+	if cfg.Web.Enabled && (cfg.Web.Token != "" || cfg.Web.AuthDisabled) {
 		webServer := web.NewServer(mon, fanCtrl, rgbCtrl, brightness, store, screenCtl)
 		// 实时预览：面板要看屏上现在显示什么 —— 同一份快照离屏重绘
 		webServer.Preview = func(page string) ([]byte, error) {
