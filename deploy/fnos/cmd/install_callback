@@ -10,7 +10,7 @@ mkdir -p "$ETC" "$VAR"
 # 1) 探测背光节点与 hwmon
 brightness=""
 for d in /sys/class/backlight/*/; do
-  if [ -w "${d}brightness" ]; then
+  if [ -e "${d}brightness" ]; then
     brightness="/sys/class/backlight/$(basename "$d")/brightness"
     break
   fi
@@ -20,7 +20,7 @@ hwmon=""
 for d in /sys/class/hwmon/hwmon*/; do
   n=$(cat "${d}name" 2>/dev/null)
   case "$n" in
-    it87|it8628|it8613)
+    it87|it8620|it8628|it8613)
       hwmon="/sys/class/hwmon/$(basename "$d")"
       break
       ;;
@@ -103,6 +103,7 @@ cat > "$RULES" <<'UDEV'
 # R1 前置屏：背光与风扇 PWM 对 video 组开放写权限，应用以非特权用户运行
 SUBSYSTEM=="backlight", ACTION=="add", RUN+="/bin/sh -c 'chgrp video /sys/class/backlight/%k/brightness 2>/dev/null; chmod 0660 /sys/class/backlight/%k/brightness 2>/dev/null'"
 SUBSYSTEM=="hwmon", ACTION=="add", RUN+="/bin/sh -c 'chgrp video /sys/class/hwmon/%k/pwm* 2>/dev/null; chmod 0660 /sys/class/hwmon/%k/pwm* 2>/dev/null'"
+SUBSYSTEM=="input", ACTION=="add", RUN+="/bin/sh -c 'chgrp video /dev/input/%k 2>/dev/null; chmod 0660 /dev/input/%k 2>/dev/null'"
 UDEV
 udevadm control --reload-rules 2>/dev/null
 
@@ -114,7 +115,7 @@ for f in /sys/class/backlight/*/brightness; do
 done
 for d in /sys/class/hwmon/hwmon*/; do
   case "$(cat "${d}name" 2>/dev/null)" in
-    it87|it8628|it8613)
+    it87|it8620|it8628|it8613)
       chgrp video "${d}"pwm* 2>/dev/null
       chmod 0660 "${d}"pwm* 2>/dev/null
       ;;

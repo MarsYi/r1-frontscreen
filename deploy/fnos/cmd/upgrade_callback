@@ -5,14 +5,14 @@ ETC="${TRIM_PKGETC:?}"
 
 brightness=""
 for d in /sys/class/backlight/*/; do
-  [ -w "${d}brightness" ] && { brightness="/sys/class/backlight/$(basename "$d")/brightness"; break; }
+  [ -e "${d}brightness" ] && { brightness="/sys/class/backlight/$(basename "$d")/brightness"; break; }
 done
 
 hwmon=""
 for d in /sys/class/hwmon/hwmon*/; do
   n=$(cat "${d}name" 2>/dev/null)
   case "$n" in
-    it87|it8628|it8613) hwmon="/sys/class/hwmon/$(basename "$d")"; break ;;
+    it87|it8620|it8628|it8613) hwmon="/sys/class/hwmon/$(basename "$d")"; break ;;
   esac
 done
 

@@ -372,7 +372,7 @@ func (f *FanController) GetTemp(sensor string) (float64, bool) {
 	switch chip {
 	case "coretemp":
 		return f.getCoretempByLabel(label)
-	case "it8628", "it87":
+	case "it8628", "it8620", "it87":
 		return f.getIT8628TempByLabel(label)
 	case "nvme":
 		return f.getNVMeTempByLabel(label)
