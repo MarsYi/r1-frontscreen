@@ -18,6 +18,11 @@ ENV GOFLAGS=-mod=mod \
 COPY go.mod ./
 RUN go mod download || true
 
+# CGO 编译需要 SDL2 开发文件（pkg-config 找 sdl2/sdl2_ttf）
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      pkg-config libsdl2-dev libsdl2-ttf-dev \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY . .
 RUN go build -trimpath -ldflags "-s -w" -o /out/r1-toolbox ./cmd
 
