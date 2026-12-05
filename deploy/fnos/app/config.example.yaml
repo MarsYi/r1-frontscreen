@@ -64,7 +64,12 @@ alerts:
   silence_min: 30    # 同一条告警的静默期（分钟）
 
 # 硬件路径
+#
+# brightness_path 必须写 /sys/class/backlight 软链，不要写展开后的
+# .../drm/cardN/...：内核给 DRM 卡的编号不稳定，重启后可能从 card0
+# 变成 card1，写死编号会让背光写入静默失败（表现为自动息屏失效）。
+# 安装脚本会把这里替换成实测的软链路径；程序侧也会在路径失效时自动重探。
 hardware:
-  brightness_path: /sys/devices/pci0000:00/0000:00:02.0/drm/card0/card0-DSI-1/intel_backlight/brightness
+  brightness_path: /sys/class/backlight/intel_backlight/brightness
   hwmon_path: /sys/class/hwmon/hwmon3
   framebuffer: /dev/fb0

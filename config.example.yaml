@@ -68,6 +68,9 @@ alerts:
 
 # 硬件路径
 hardware:
-  brightness_path: /sys/devices/pci0000:00/0000:00:02.0/drm/card0/card0-DSI-1/intel_backlight/brightness
+  # 保持 /sys/class/backlight 软链，不要写成展开后的 .../drm/cardN/...
+  # 内核分配的 DRM 卡编号不稳定，重启后可能从 card0 变成 card1；
+  # 写死编号会让自动息屏静默失效（程序仍会尝试探测兜底）。
+  brightness_path: /sys/class/backlight/intel_backlight/brightness
   hwmon_path: /sys/class/hwmon/hwmon3
   framebuffer: /dev/fb0

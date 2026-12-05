@@ -12,11 +12,33 @@ hwmon=""
 for d in /sys/class/hwmon/hwmon*/; do
   n=$(cat "${d}name" 2>/dev/null)
   case "$n" in
-    it87|it8620|it8628|it8613) hwmon="/sys/class/hwmon/$(basename "$d")"; break ;;
+    it86*|it87*) hwmon="/sys/class/hwmon/$(basename "$d")"; break ;;
   esac
 done
 
-[ -n "$brightness" ] && sed -i "s|^\([[:space:]]*brightness_path:\).*|\1 $brightness|" "$ETC/config.yaml"
-[ -n "$hwmon" ] && sed -i "s|^\([[:space:]]*hwmon_path:\).*|\1 $hwmon|" "$ETC/config.yaml"
+# 用 awk 而不是 `sed "s|^\(...\)|\1 ...|"`：fnOS 的 GNU sed 4.9 会对
+# 该 BRE 分组报 `Unmatched ( or \(` 并退出，整段覆盖静默失效（详见
+# install_callback 里的同类注释）。awk 保留原缩进，且不依赖分组语法。
+set_yaml() {
+  _key="$1"
+  _val="$2"
+  _file="$3"
+  [ -f "$_file" ] || return 0
+  awk -v k="$_key" -v v="$_val" '
+    BEGIN { done = 0 }
+    {
+      if (!done && $0 ~ ("^[[:space:]]*" k ":")) {
+        match($0, /^[[:space:]]*/)
+        printf "%s%s: %s\n", substr($0, 1, RLENGTH), k, v
+        done = 1
+        next
+      }
+      print
+    }
+  ' "$_file" > "$_file.new" && mv -f "$_file.new" "$_file"
+}
+
+[ -n "$brightness" ] && set_yaml brightness_path "$brightness" "$ETC/config.yaml"
+[ -n "$hwmon" ] && set_yaml hwmon_path "$hwmon" "$ETC/config.yaml"
 
 exit 0

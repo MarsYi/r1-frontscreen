@@ -115,10 +115,16 @@ func (c *Control) Apply(v int) error {
 }
 
 // Off 关屏（超时 / 界面按钮 / Web 面板共用）
+//
+// 写入失败必须打日志：这条路径每秒都会被主循环调一次（超时判定成立后），
+// 若静默失败，用户看到的就是「自动息屏失效」且日志里毫无线索。
+// 只在失败时输出，不会刷屏（成功后 off=true，不会重复进入）。
 func (c *Control) Off(reason string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.offLocked(reason)
+	if err := c.offLocked(reason); err != nil {
+		logx.Printf("【关屏】%s 失败: %v（背光节点 %s）", reason, err, c.br.Path())
+	}
 }
 
 func (c *Control) offLocked(reason string) error {

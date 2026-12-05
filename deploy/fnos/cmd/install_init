@@ -39,7 +39,7 @@ fan=0
 for d in "$SYS"/sys/class/hwmon/hwmon*/; do
   n=$(cat "${d}name" 2>/dev/null)
   case "$n" in
-    it87|it8620|it8628|it8613) fan=1; break ;;
+    it86*|it87*) fan=1; break ;;
   esac
 done
 [ "$fan" = "1" ] || fail "未找到 it87 系 hwmon。风扇调速不可用，安装已中止。"

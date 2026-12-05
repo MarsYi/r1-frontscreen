@@ -537,9 +537,15 @@ func DefaultConfig() *Config {
 		Alerts: AlertsConfig{Enabled: true, TempWarn: 70, TempCrit: 80, DiskWarn: 90,
 			Debounce: 3, SilenceMin: 30},
 		Hardware: HardwareConfig{
-			BrightnessPath: "/sys/devices/pci0000:00/0000:00:02.0/drm/card0/card0-DSI-1/intel_backlight/brightness",
-			HwmonPath:      "/sys/class/hwmon/hwmon3",
-			Framebuffer:    "/dev/fb0",
+			// 用 /sys/class/backlight 软链而不是展开后的 .../drm/card0/...
+			// 内核给 DRM 卡的编号不稳定（装了 it87 驱动、接 HDMI 都可能让
+			// 前置屏从 card0 挪到 card1），硬编码路径重启一次就永久失效，
+			// 且失效静默 —— 表现为「自动息屏不生效」。
+			BrightnessPath: "/sys/class/backlight/intel_backlight/brightness",
+			// hwmon 编号同样会漂移，这里仅作 Web 面板扫描的兜底；
+			// 风扇调速走 DiscoverIT8628Path() 按芯片名现场探测，不读这个值。
+			HwmonPath:   "/sys/class/hwmon/hwmon3",
+			Framebuffer: "/dev/fb0",
 		},
 	}
 }

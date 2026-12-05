@@ -20,7 +20,7 @@ hwmon=""
 for d in /sys/class/hwmon/hwmon*/; do
   n=$(cat "${d}name" 2>/dev/null)
   case "$n" in
-    it87|it8620|it8628|it8613)
+    it86*|it87*)
       hwmon="/sys/class/hwmon/$(basename "$d")"
       break
       ;;
@@ -43,11 +43,37 @@ if [ ! -f "$ETC/config.yaml" ]; then
 fi
 
 # 3) 用实测值覆盖硬件路径（旧配置里的绝对路径可能属于另一台机器）
+#
+# 这里**不能**用 `sed "s|^\([[:space:]]*key:\).*|\1 val|"`：fnOS 自带的
+# GNU sed 4.9 在该表达式上直接报 `Unmatched ( or \(` 并退出（实测于
+# 1.2.0903 / sed 4.9），于是这段覆盖从上线起就没生效过 —— 配置里一直
+# 残留 config.example.yaml 的 card0 展开路径。等到内核把前置屏挪到
+# card1，背光写入全部失败，表现为「自动息屏突然不生效」且日志无痕。
+# 改用 awk 重写整行：保留原缩进，不依赖 BRE 分组。
+set_yaml() {
+  _key="$1"
+  _val="$2"
+  _file="$3"
+  [ -f "$_file" ] || return 0
+  awk -v k="$_key" -v v="$_val" '
+    BEGIN { done = 0 }
+    {
+      if (!done && $0 ~ ("^[[:space:]]*" k ":")) {
+        match($0, /^[[:space:]]*/)
+        printf "%s%s: %s\n", substr($0, 1, RLENGTH), k, v
+        done = 1
+        next
+      }
+      print
+    }
+  ' "$_file" > "$_file.new" && mv -f "$_file.new" "$_file"
+}
+
 if [ -n "$brightness" ]; then
-  sed -i "s|^\([[:space:]]*brightness_path:\).*|\1 $brightness|" "$ETC/config.yaml"
+  set_yaml brightness_path "$brightness" "$ETC/config.yaml"
 fi
 if [ -n "$hwmon" ]; then
-  sed -i "s|^\([[:space:]]*hwmon_path:\).*|\1 $hwmon|" "$ETC/config.yaml"
+  set_yaml hwmon_path "$hwmon" "$ETC/config.yaml"
 fi
 
 chmod 600 "$ETC/config.yaml"
@@ -115,7 +141,7 @@ for f in /sys/class/backlight/*/brightness; do
 done
 for d in /sys/class/hwmon/hwmon*/; do
   case "$(cat "${d}name" 2>/dev/null)" in
-    it87|it8620|it8628|it8613)
+    it86*|it87*)
       chgrp video "${d}"pwm* 2>/dev/null
       chmod 0660 "${d}"pwm* 2>/dev/null
       ;;
